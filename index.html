@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>16PM — 하루 4번, 딱 2초</title>
+  <style>
+    /* ── 변수 & 리셋 ──────────────────────────────────── */
+    :root {
+      --bg:      #080C14;
+      --surface: #0F172A;
+      --card:    #141E30;
+      --border:  #1E2D45;
+      --accent:  #2563EB;
+      --blue2:   #3B82F6;
+      --purple:  #7C3AED;
+      --text:    #F1F5F9;
+      --sub:     #64748B;
+      --sub2:    #94A3B8;
+      --font:    -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.6; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+
+    /* ── 공통 ─────────────────────────────────────────── */
+    .section { max-width: 1100px; margin: 0 auto; padding: 120px 24px; }
+    .section-label { font-size: 11px; letter-spacing: .2em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; font-weight: 600; }
+    .section-title { font-size: clamp(30px, 5vw, 52px); font-weight: 800; margin-bottom: 16px; letter-spacing: -.02em; line-height: 1.1; }
+    .section-sub { font-size: 17px; color: var(--sub2); max-width: 520px; line-height: 1.7; }
+    .gradient-text { background: linear-gradient(135deg, #60A5FA, var(--accent), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+    /* ── 배경 오브 애니메이션 ─────────────────────────── */
+    @keyframes float1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(40px,-30px) scale(1.05)} }
+    @keyframes float2 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-30px,40px) scale(1.08)} }
+    @keyframes float3 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(20px,20px) scale(0.95)} }
+    @keyframes pulse  { 0%,100%{opacity:.6} 50%{opacity:1} }
+    @keyframes blink  { 0%,100%{opacity:1} 50%{opacity:.3} }
+    @keyframes spin   { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    @keyframes phoneFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    @keyframes scanline { 0%{top:0} 100%{top:100%} }
+    @keyframes waveBar { 0%,100%{height:4px} 50%{height:20px} }
+    @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ── ① 히어로 ─────────────────────────────────────── */
+    #hero {
+      min-height: 100vh; position: relative; overflow: hidden;
+      display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+      gap: 48px; max-width: 1100px; margin: 0 auto; padding: 100px 24px 60px;
+    }
+    /* 배경 오브 */
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0;
+    }
+    .orb-1 { width: 600px; height: 600px; background: rgba(37,99,235,.18); top: -200px; left: -200px; animation: float1 8s ease-in-out infinite; }
+    .orb-2 { width: 500px; height: 500px; background: rgba(124,58,237,.12); top: 200px; right: -150px; animation: float2 10s ease-in-out infinite; }
+    .orb-3 { width: 400px; height: 400px; background: rgba(37,99,235,.1); bottom: -100px; left: 30%; animation: float3 12s ease-in-out infinite; }
+
+    .hero-left { position: relative; z-index: 1; animation: fadeUp .8s ease both; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(37,99,235,.12); border: 1px solid rgba(37,99,235,.3);
+      border-radius: 999px; padding: 6px 14px; font-size: 12px; color: var(--blue2);
+      margin-bottom: 28px; font-weight: 500;
+    }
+    .hero-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue2); animation: pulse 2s ease-in-out infinite; }
+    .hero-logo { font-size: clamp(64px, 10vw, 110px); font-weight: 900; letter-spacing: -.04em; line-height: .95; margin-bottom: 24px; }
+    .hero-tagline { font-size: clamp(16px, 2vw, 20px); color: var(--sub2); margin-bottom: 40px; line-height: 1.8; }
+    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+      padding: 14px 28px; border-radius: 12px; border: none; cursor: pointer;
+      transition: all .2s; box-shadow: 0 0 30px rgba(37,99,235,.4);
+    }
+    .btn-primary:hover { background: var(--blue2); transform: translateY(-2px); box-shadow: 0 0 40px rgba(37,99,235,.6); }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; color: var(--sub2); font-size: 15px; font-weight: 500;
+      padding: 14px 24px; border-radius: 12px; border: 1px solid var(--border); cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-ghost:hover { border-color: var(--sub); color: var(--text); }
+    .hero-stats { display: flex; gap: 32px; margin-top: 48px; }
+    .stat-num { font-size: 24px; font-weight: 800; color: var(--text); }
+    .stat-label { font-size: 12px; color: var(--sub); margin-top: 2px; }
+
+    /* 히어로 폰 */
+    .hero-right { position: relative; z-index: 1; display: flex; justify-content: center; animation: fadeUp .8s .2s ease both; }
+    .hero-phone-wrap { animation: phoneFloat 4s ease-in-out infinite; position: relative; }
+    .hero-phone-glow {
+      position: absolute; inset: -40px; border-radius: 60px;
+      background: radial-gradient(ellipse, rgba(37,99,235,.25) 0%, transparent 70%);
+      filter: blur(20px);
+    }
+
+    /* ── 폰 프레임 (공통) ─────────────────────────────── */
+    .phone-frame {
+      width: 260px; height: 520px;
+      background: #060A12; border-radius: 44px;
+      border: 1.5px solid rgba(255,255,255,.1);
+      position: relative; overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.04),
+        0 40px 80px rgba(0,0,0,.6),
+        inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .phone-notch { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 72px; height: 18px; background: #060A12; border-radius: 9px; z-index: 20; }
+    .phone-frame .screen { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; }
+    .phone-frame .screen.active { display: flex; }
+    .app-status { height: 44px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 20px 8px; flex-shrink: 0; font-size: 10px; color: var(--sub2); }
+    .status-time { font-weight: 700; font-size: 12px; color: var(--text); }
+    .status-icons { display: flex; gap: 4px; align-items: center; }
+    .status-bar { width: 14px; height: 7px; border: 1px solid var(--sub2); border-radius: 2px; position: relative; }
+    .status-bar::after { content:''; position:absolute; inset:1px; right:3px; background:var(--text); border-radius:1px; }
+
+    /* ── 온보딩 화면 ──────────────────────────────────── */
+    #screen-onboarding { background: var(--bg); }
+    .ob-hero {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; gap: 16px; position: relative; overflow: hidden;
+    }
+    .ob-bg-circle {
+      position: absolute; width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,.15) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%,-60%);
+    }
+    .ob-logo-big { font-size: 52px; font-weight: 900; letter-spacing: -.04em; position: relative; z-index: 1; }
+    .ob-tagline-small { font-size: 11px; color: var(--sub2); text-align: center; line-height: 1.6; position: relative; z-index: 1; }
+    .ob-times { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 0 16px; position: relative; z-index: 1; }
+    .ob-time-row {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+      border-radius: 12px; padding: 9px 14px;
+    }
+    .ob-time-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .ob-time-icon.morning { background: linear-gradient(135deg,#F59E0B,#EF4444); }
+    .ob-time-icon.noon    { background: linear-gradient(135deg,#06B6D4,#3B82F6); }
+    .ob-time-icon.eve     { background: linear-gradient(135deg,#8B5CF6,#EC4899); }
+    .ob-time-icon.night   { background: linear-gradient(135deg,#1E3A5F,#0F172A); border:1px solid var(--border); }
+    .ob-time-main { flex: 1; }
+    .ob-time-hm { font-size: 13px; font-weight: 700; }
+    .ob-time-label { font-size: 10px; color: var(--sub2); }
+    .ob-time-check { width: 18px; height: 18px; border-radius: 50%; background: rgba(37,99,235,.2); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--accent); }
+    .ob-footer { padding: 16px; flex-shrink: 0; }
+    .ob-btn { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 14px; padding: 13px; font-size: 13px; font-weight: 700; font-family: var(--font); cursor: pointer; box-shadow: 0 4px 20px rgba(37,99,235,.4); }
+
+    /* ── 촬영 화면 ────────────────────────────────────── */
+    #screen-camera { background: #000; }
+    .cam-viewfinder {
+      flex: 1; position: relative; overflow: hidden;
+      background: linear-gradient(160deg, #0a1628 0%, #0d2137 50%, #0a0d1a 100%);
+    }
+    /* 풍경 시뮬 */
+    .cam-sky   { position:absolute; inset:0; background:linear-gradient(180deg,#0a1628 0%,#1a2f50 60%,#243b55 100%); }
+    .cam-cloud { position:absolute; border-radius:50px; background:rgba(255,255,255,.07); }
+    .cam-cloud.c1 { width:120px;height:30px; top:40px;left:20px; }
+    .cam-cloud.c2 { width:80px;height:20px; top:60px;left:110px; }
+    .cam-building {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 160px;
+      background: linear-gradient(180deg, transparent 0%, #0a0d1a 100%);
+    }
+    .cam-building::before {
+      content:''; position:absolute; bottom:0; left:10px; width:40px; height:120px;
+      background:#0d1829; border-top:2px solid #1a2840;
+    }
+    .cam-building::after {
+      content:''; position:absolute; bottom:0; right:20px; width:60px; height:100px;
+      background:#0d1829; border-top:2px solid #1a2840;
+    }
+    .cam-win {
+      position:absolute; width:8px; height:10px; background:rgba(255,220,100,.4);
+      border-radius:1px;
+    }
+    /* 카메라 오버레이 */
+    .cam-overlay { position:absolute; inset:0; }
+    .cam-grid-line-h { position:absolute; left:0; right:0; height:1px; background:rgba(255,255,255,.1); }
+    .cam-grid-line-v { position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,.1); }
+    .cam-focus-box {
+      position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+      width:80px; height:80px; border:1.5px solid rgba(37,99,235,.8);
+      border-radius:4px;
+      box-shadow: 0 0 0 1px rgba(37,99,235,.2), inset 0 0 20px rgba(37,99,235,.05);
+    }
+    .cam-focus-corner {
+      position:absolute; width:10px; height:10px; border-color:var(--accent); border-style:solid;
+    }
+    .cam-focus-corner.tl { top:-1px;left:-1px; border-width:2px 0 0 2px; }
+    .cam-focus-corner.tr { top:-1px;right:-1px; border-width:2px 2px 0 0; }
+    .cam-focus-corner.bl { bottom:-1px;left:-1px; border-width:0 0 2px 2px; }
+    .cam-focus-corner.br { bottom:-1px;right:-1px; border-width:0 2px 2px 0; }
+    /* 스캔라인 */
+    .cam-scanline {
+      position:absolute; left:0; right:0; height:2px;
+      background:linear-gradient(90deg, transparent, rgba(37,99,235,.6), transparent);
+      animation: scanline 2s linear infinite;
+    }
+    .cam-countdown-badge {
+      position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+      font-size:56px; font-weight:900; color:#fff;
+      text-shadow: 0 0 30px rgba(37,99,235,.8), 0 0 60px rgba(37,99,235,.4);
+      z-index:2; letter-spacing:-.04em;
+    }
+    .cam-rec {
+      position:absolute; top:16px; right:16px; display:flex; align-items:center; gap:5px;
+      background:rgba(0,0,0,.5); border-radius:6px; padding:4px 8px;
+      font-size:10px; font-weight:700; color:#fff; backdrop-filter:blur(4px);
+    }
+    .rec-dot { width:7px; height:7px; border-radius:50%; background:#EF4444; animation:pulse 1s ease-in-out infinite; }
+    .cam-shot-num {
+      position:absolute; top:16px; left:16px;
+      background:rgba(37,99,235,.2); border:1px solid rgba(37,99,235,.4);
+      border-radius:6px; padding:4px 8px; font-size:10px; font-weight:700; color:var(--blue2);
+      backdrop-filter:blur(4px);
+    }
+    .cam-bottom { padding: 12px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: rgba(0,0,0,.9); flex-shrink: 0; border-top:1px solid rgba(255,255,255,.06); }
+    .cam-progress { width:100%; height:3px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
+    .cam-progress-fill { height:100%; width:50%; background:linear-gradient(90deg,var(--accent),var(--blue2)); border-radius:2px; }
+    .cam-controls { display:flex; align-items:center; gap:24px; }
+    .cam-btn-side { width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; font-size:16px; }
+    .cam-shutter { width:60px; height:60px; border-radius:50%; background:rgba(255,255,255,.15); border:2.5px solid rgba(255,255,255,.6); display:flex; align-items:center; justify-content:center; }
+    .cam-shutter-inner { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,var(--blue2),var(--accent)); box-shadow:0 0 20px rgba(37,99,235,.6); }
+    .cam-hint { font-size:10px; color:rgba(255,255,255,.35); letter-spacing:.05em; }
+
+    /* ── 영상 완성 화면 ───────────────────────────────── */
+    #screen-result { background: var(--bg); }
+    .result-player {
+      width:100%; height:195px; position:relative; overflow:hidden; flex-shrink:0;
+      background: linear-gradient(135deg, #0a1628 0%, #1a2f50 40%, #2a1f3d 100%);
+    }
+    /* 풍경 레이어 */
+    .rp-sky { position:absolute; inset:0; background:linear-gradient(180deg,#060d1f 0%,#0f2040 40%,#1a1030 100%); }
+    .rp-sun { position:absolute; width:40px;height:40px;border-radius:50%; background:radial-gradient(circle,#F59E0B,rgba(245,158,11,0)); top:30px;left:50%;transform:translateX(-50%); box-shadow:0 0 30px #F59E0B; }
+    .rp-horizon { position:absolute; bottom:40px;left:0;right:0;height:2px; background:linear-gradient(90deg,transparent,rgba(245,158,11,.3),transparent); }
+    .rp-ground { position:absolute; bottom:0;left:0;right:0;height:50px; background:linear-gradient(180deg,#0a0d1a,#050810); }
+    .rp-star { position:absolute; width:2px;height:2px;border-radius:50%;background:#fff; animation:pulse 2s ease-in-out infinite; }
+    /* 오버레이 UI */
+    .rp-overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:12px; }
+    .rp-top { display:flex; justify-content:space-between; align-items:center; }
+    .rp-clip-count { font-size:10px; color:rgba(255,255,255,.6); background:rgba(0,0,0,.4); padding:3px 8px; border-radius:6px; backdrop-filter:blur(4px); }
+    .rp-play-btn { width:44px;height:44px;border-radius:50%; background:rgba(255,255,255,.15); border:2px solid rgba(255,255,255,.4); display:flex;align-items:center;justify-content:center; font-size:16px; backdrop-filter:blur(8px); cursor:pointer; position:absolute;top:50%;left:50%;transform:translate(-50%,-50%); box-shadow:0 0 20px rgba(0,0,0,.4); }
+    .rp-bottom { display:flex; justify-content:space-between; align-items:flex-end; }
+    .rp-date { font-size:9px; color:rgba(255,255,255,.5); font-family:'Courier New',monospace; font-style:italic; }
+    .rp-duration { font-size:10px; color:rgba(255,255,255,.7); background:rgba(0,0,0,.5); padding:2px 7px; border-radius:5px; }
+    /* 파형 */
+    .rp-waveform { display:flex; align-items:center; gap:2px; height:20px; }
+    .rp-wave-bar { width:3px; border-radius:2px; background:rgba(37,99,235,.5); }
+    /* 프리셋 */
+    .result-presets-wrap { padding:10px 14px 6px; flex-shrink:0; }
+    .result-presets-label { font-size:9px; color:var(--sub); text-transform:uppercase; letter-spacing:.1em; margin-bottom:6px; }
+    .result-presets { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; }
+    .result-presets::-webkit-scrollbar { display:none; }
+    .preset-btn { flex-shrink:0; padding:5px 11px; border-radius:8px; border:1px solid var(--border); background:rgba(255,255,255,.03); color:var(--sub2); font-size:10px; font-family:var(--font); cursor:pointer; transition:all .15s; }
+    .preset-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(37,99,235,.1); }
+    /* 클립 썸네일 */
+    .result-clips-wrap { padding:0 14px 10px; flex-shrink:0; }
+    .result-clips-label { font-size:9px; color:var(--sub); text-transform:uppercase; letter-spacing:.1em; margin-bottom:6px; }
+    .result-clips { display:flex; gap:6px; }
+    .clip-thumb { flex:1; border-radius:10px; overflow:hidden; position:relative; aspect-ratio:9/14; border:1px solid rgba(255,255,255,.06); }
+    .clip-thumb-bg { position:absolute; inset:0; }
+    .clip-thumb.morning .clip-thumb-bg { background:linear-gradient(160deg,#7C2D12,#DC2626 40%,#F59E0B 100%); }
+    .clip-thumb.noon    .clip-thumb-bg { background:linear-gradient(160deg,#1E3A5F,#0EA5E9 50%,#06B6D4 100%); }
+    .clip-thumb.eve     .clip-thumb-bg { background:linear-gradient(160deg,#1a0a2e,#7C3AED 50%,#EC4899 100%); }
+    .clip-thumb.night   .clip-thumb-bg { background:linear-gradient(160deg,#0a0a14,#0F172A 60%,#1E2D45 100%); }
+    .clip-thumb-label { position:absolute; bottom:0; left:0; right:0; padding:6px 5px 4px; background:linear-gradient(transparent,rgba(0,0,0,.7)); font-size:8px; color:rgba(255,255,255,.8); text-align:center; font-weight:600; }
+    /* 액션 버튼 */
+    .result-actions { padding:8px 14px 14px; display:flex; gap:8px; flex-shrink:0; }
+    .result-btn { flex:1; padding:10px; border-radius:12px; border:none; font-size:12px; font-weight:700; font-family:var(--font); cursor:pointer; transition:all .15s; }
+    .result-btn-save { background:var(--accent); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.35); }
+    .result-btn-share { background:rgba(255,255,255,.06); color:var(--text); border:1px solid var(--border); }
+
+    /* ── 아카이브 화면 ────────────────────────────────── */
+    #screen-archive { background: var(--bg); }
+    .archive-streak-banner {
+      margin:8px 14px; padding:12px 14px; flex-shrink:0;
+      background:linear-gradient(135deg,rgba(37,99,235,.15),rgba(124,58,237,.1));
+      border:1px solid rgba(37,99,235,.2); border-radius:14px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .streak-fire { font-size:28px; }
+    .streak-info { flex:1; }
+    .streak-num { font-size:22px; font-weight:900; color:#fff; line-height:1; }
+    .streak-label { font-size:9px; color:var(--sub2); margin-top:1px; }
+    .streak-progress-wrap { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+    .streak-pct { font-size:10px; color:var(--accent); font-weight:700; }
+    .streak-bar { width:48px; height:4px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
+    .streak-bar-fill { height:100%; width:4.5%; background:linear-gradient(90deg,var(--accent),var(--purple)); border-radius:2px; }
+    .archive-calendar { padding:6px 14px; flex-shrink:0; }
+    .cal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .cal-month { font-size:11px; font-weight:700; color:var(--text); }
+    .cal-nav { font-size:10px; color:var(--sub); }
+    .cal-weekdays { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:3px; }
+    .cal-wd { font-size:8px; color:var(--sub); text-align:center; padding:2px 0; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+    .cal-day {
+      aspect-ratio:1; border-radius:7px; display:flex; align-items:center; justify-content:center;
+      font-size:8px; color:var(--sub); background:rgba(255,255,255,.03);
+    }
+    .cal-day.filled { background:linear-gradient(135deg,var(--accent),var(--purple)); color:#fff; font-weight:700; }
+    .cal-day.today { background:rgba(37,99,235,.15); border:1px solid var(--accent); color:var(--accent); font-weight:700; }
+    .cal-day.empty { background:transparent; }
+    .archive-milestones { padding:6px 14px 10px; display:flex; flex-direction:column; gap:5px; flex-shrink:0; overflow:hidden; }
+    .milestone-row {
+      display:flex; align-items:center; gap:10px; padding:9px 11px;
+      background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:12px;
+    }
+    .milestone-icon-wrap { width:32px;height:32px; border-radius:10px; display:flex;align-items:center;justify-content:center; font-size:16px; flex-shrink:0; }
+    .milestone-icon-wrap.done  { background:linear-gradient(135deg,var(--accent),var(--blue2)); }
+    .milestone-icon-wrap.soon  { background:rgba(37,99,235,.1); border:1px solid rgba(37,99,235,.2); }
+    .milestone-icon-wrap.later { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); }
+    .milestone-info { flex:1; }
+    .milestone-title { font-size:11px; font-weight:700; }
+    .milestone-sub   { font-size:9px; color:var(--sub2); margin-top:1px; }
+    .milestone-badge { font-size:9px; padding:3px 8px; border-radius:999px; white-space:nowrap; font-weight:600; }
+    .milestone-badge.done  { background:rgba(37,99,235,.15); color:var(--blue2); }
+    .milestone-badge.pending { background:rgba(255,255,255,.06); color:var(--sub2); }
+
+    /* ── 설정 화면 ────────────────────────────────────── */
+    #screen-settings { background: var(--bg); }
+    .settings-profile { padding:12px 16px; display:flex; align-items:center; gap:10px; flex-shrink:0; border-bottom:1px solid rgba(255,255,255,.05); }
+    .profile-avatar { width:40px;height:40px;border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--purple)); display:flex;align-items:center;justify-content:center; font-size:18px; flex-shrink:0; }
+    .profile-name { font-size:13px;font-weight:700; }
+    .profile-since { font-size:10px;color:var(--sub2); }
+    .profile-chevron { margin-left:auto; color:var(--sub); font-size:14px; }
+    .settings-list { display:flex; flex-direction:column; flex:1; overflow-y:auto; }
+    .settings-group { margin-bottom:2px; }
+    .settings-group-label { padding:10px 16px 4px; font-size:9px; font-weight:700; letter-spacing:.1em; color:var(--sub); text-transform:uppercase; }
+    .settings-row {
+      display:flex; align-items:center; gap:10px; padding:10px 16px;
+      background:rgba(255,255,255,.03); border-top:1px solid rgba(255,255,255,.04);
+    }
+    .settings-row-icon { width:28px;height:28px;border-radius:8px; display:flex;align-items:center;justify-content:center; font-size:14px; flex-shrink:0; }
+    .settings-row-label { font-size:12px; flex:1; }
+    .settings-row-value { font-size:11px; color:var(--sub2); }
+    .toggle { width:34px;height:20px;border-radius:10px;background:var(--accent);position:relative;flex-shrink:0; transition:background .2s; }
+    .toggle::after { content:'';position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:right .2s; }
+    .toggle.off { background:rgba(255,255,255,.1); }
+    .toggle.off::after { right:auto;left:2px; }
+    .pro-banner { margin:10px 14px 14px; padding:12px 14px; background:linear-gradient(135deg,var(--accent) 0%,var(--purple) 100%); border-radius:14px; display:flex; align-items:center; gap:10px; flex-shrink:0; box-shadow:0 8px 24px rgba(37,99,235,.3); }
+    .pro-banner-emoji { font-size:22px; }
+    .pro-banner-text { flex:1; }
+    .pro-banner-title { font-size:12px;font-weight:800; }
+    .pro-banner-sub { font-size:9px;opacity:.75;margin-top:1px; }
+    .pro-btn { background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3); color:#fff; padding:5px 12px; border-radius:8px; font-size:10px;font-weight:700;font-family:var(--font);cursor:pointer;white-space:nowrap; }
+
+    /* ── 앱 데모 섹션 ─────────────────────────────────── */
+    #demo { position: relative; overflow: hidden; }
+    #demo .section { padding-bottom: 60px; }
+    .demo-wrapper { display:flex; flex-direction:column; align-items:center; margin-top:48px; gap:28px; }
+    .tab-bar { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; background:rgba(255,255,255,.03); padding:5px; border-radius:14px; border:1px solid var(--border); }
+    .tab-btn {
+      background:transparent; border:none; color:var(--sub2);
+      font-family:var(--font); font-size:13px; font-weight:500;
+      padding:8px 16px; border-radius:10px; cursor:pointer; transition:all .2s;
+    }
+    .tab-btn.active { background:var(--accent); color:#fff; font-weight:600; box-shadow:0 4px 12px rgba(37,99,235,.35); }
+    .tab-btn:hover:not(.active) { color:var(--text); background:rgba(255,255,255,.05); }
+    .demo-phone-wrap { position:relative; }
+    .demo-phone-glow { position:absolute; inset:-30px; border-radius:60px; background:radial-gradient(ellipse,rgba(37,99,235,.2) 0%,transparent 70%); filter:blur(20px); pointer-events:none; }
+
+    /* ── ④ 스토리텔링 ─────────────────────────────────── */
+    #story { background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .timeline { display:flex; align-items:stretch; gap:0; margin-top:56px; position:relative; }
+    .timeline::before { content:''; position:absolute; top:36px; left:calc(16.66% + 16px); right:calc(16.66% + 16px); height:2px; background:linear-gradient(90deg,var(--accent),var(--purple)); z-index:0; }
+    .timeline-item { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; z-index:1; padding:0 16px; }
+    .tl-dot { width:72px;height:72px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:28px; margin-bottom:20px; position:relative; }
+    .tl-dot.d1 { background:linear-gradient(135deg,#1E3A5F,#2563EB); box-shadow:0 0 30px rgba(37,99,235,.4); }
+    .tl-dot.d2 { background:linear-gradient(135deg,#2563EB,#7C3AED); box-shadow:0 0 30px rgba(100,50,200,.4); }
+    .tl-dot.d3 { background:linear-gradient(135deg,#7C3AED,#EC4899); box-shadow:0 0 30px rgba(236,72,153,.4); }
+    .tl-dot::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:1px solid rgba(255,255,255,.08); }
+    .tl-duration { font-size:32px;font-weight:900;letter-spacing:-.03em;margin-bottom:6px; }
+    .tl-label { font-size:15px;font-weight:700;margin-bottom:8px; }
+    .tl-desc { font-size:13px;color:var(--sub2);line-height:1.6;max-width:180px; }
+    .tl-card {
+      margin-top:20px; width:100%; padding:14px; border-radius:14px;
+      background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06);
+    }
+    .tl-card-num { font-size:11px;color:var(--accent);font-weight:700;margin-bottom:4px; }
+    .tl-card-text { font-size:11px;color:var(--sub2); }
+
+    /* ── ⑤ 비즈니스 모델 ────────────────────────────── */
+    .pricing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; margin-top:48px; }
+    .pricing-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:20px; padding:28px; display:flex; flex-direction:column; gap:18px;
+      transition: transform .2s, border-color .2s;
+    }
+    .pricing-card:hover { transform:translateY(-4px); border-color:var(--sub); }
+    .pricing-card.featured {
+      border-color:var(--accent); position:relative; overflow:hidden;
+      background:linear-gradient(160deg,rgba(37,99,235,.08) 0%,rgba(124,58,237,.05) 100%);
+    }
+    .pricing-card.featured:hover { border-color:var(--blue2); }
+    .pricing-card.featured::before {
+      content:''; position:absolute; top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,var(--accent),var(--purple));
+    }
+    .featured-tag { position:absolute;top:16px;right:16px; background:linear-gradient(135deg,var(--accent),var(--purple)); color:#fff; font-size:9px;font-weight:700;letter-spacing:.1em; padding:3px 10px; border-radius:999px; }
+    .pricing-icon { font-size:28px; margin-bottom:-4px; }
+    .pricing-tier { font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.15em; }
+    .pricing-name { font-size:26px;font-weight:900;letter-spacing:-.02em; }
+    .pricing-price { font-size:14px;color:var(--sub2); }
+    .pricing-divider { height:1px;background:var(--border); }
+    .pricing-features { display:flex;flex-direction:column;gap:10px; }
+    .pricing-feature { display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub2); }
+    .feature-check { width:18px;height:18px;border-radius:50%;background:rgba(37,99,235,.15);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--accent);flex-shrink:0; }
+    .pricing-cta { margin-top:auto; padding:11px; border-radius:12px; border:none; font-size:13px;font-weight:700;font-family:var(--font);cursor:pointer;transition:all .2s; }
+    .pricing-cta.free { background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border); }
+    .pricing-cta.free:hover { background:rgba(255,255,255,.1); }
+    .pricing-cta.pro { background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff;box-shadow:0 4px 20px rgba(37,99,235,.35); }
+    .pricing-cta.pro:hover { box-shadow:0 6px 28px rgba(37,99,235,.5);transform:translateY(-1px); }
+    .pricing-cta.market { background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border); }
+
+    /* ── ⑥ 푸터 ──────────────────────────────────────── */
+    #footer { background:var(--surface); border-top:1px solid var(--border); }
+    .footer-inner { max-width:1100px;margin:0 auto;padding:80px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:28px; }
+    .footer-logo { font-size:44px;font-weight:900;letter-spacing:-.04em; }
+    .footer-tagline { font-size:17px;color:var(--sub2); }
+    .email-form { display:flex;gap:8px;width:100%;max-width:420px; }
+    .email-input { flex:1;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;padding:13px 20px;color:var(--text);font-family:var(--font);font-size:14px;outline:none;transition:border-color .2s; }
+    .email-input:focus { border-color:var(--accent); }
+    .email-input::placeholder { color:var(--sub); }
+    .email-submit { background:var(--accent);color:#fff;border:none;border-radius:12px;padding:13px 24px;font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer;white-space:nowrap;transition:all .2s;box-shadow:0 4px 16px rgba(37,99,235,.3); }
+    .email-submit:hover { background:var(--blue2);box-shadow:0 4px 24px rgba(37,99,235,.5); }
+    .email-success { display:none;color:var(--accent);font-size:15px;font-weight:700; }
+    .footer-links { display:flex;gap:24px;color:var(--sub);font-size:13px; }
+    .footer-copy { font-size:12px;color:var(--sub); }
+
+    /* ── 반응형 ──────────────────────────────────────── */
+    @media (max-width: 860px) {
+      #hero { grid-template-columns:1fr; text-align:center; }
+      .hero-right { display:none; }
+      .hero-cta { justify-content:center; }
+      .hero-stats { justify-content:center; }
+      .timeline::before { display:none; }
+      .timeline { flex-direction:column; align-items:center; gap:28px; }
+      .timeline-item { width:100%; max-width:280px; }
+    }
+    @media (max-width: 600px) {
+      .phone-frame { width:240px;height:480px; }
+      .tab-btn { font-size:11px;padding:7px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 배경 오브 -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- ① 히어로 ──────────────────────────────────────────── -->
+<section style="position:relative;z-index:1;">
+<div id="hero">
+  <div class="hero-left">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      곧 출시됩니다
+    </div>
+    <div class="hero-logo">
+      <span class="gradient-text">16PM</span>
+    </div>
+    <p class="hero-tagline">하루 4번, 딱 2초.<br>200일 뒤, 당신의 다큐멘터리가<br>완성됩니다.</p>
+    <div class="hero-cta">
+      <a href="#demo" class="btn-primary">앱 미리보기 →</a>
+      <a href="#footer" class="btn-ghost">사전 신청</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num gradient-text">2초</div>
+        <div class="stat-label">하루 최소 촬영시간</div>
+      </div>
+      <div>
+        <div class="stat-num gradient-text">200일</div>
+        <div class="stat-label">다큐멘터리 완성</div>
+      </div>
+      <div>
+        <div class="stat-num gradient-text">16분</div>
+        <div class="stat-label">나만의 영화</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="hero-phone-wrap">
+      <div class="hero-phone-glow"></div>
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <!-- 히어로에서는 아카이브 화면을 미리보기로 표시 -->
+        <div class="screen active" style="background:var(--bg);">
+          <div class="app-status"><span class="status-time">22:00</span><div class="status-icons"><span style="font-size:9px;">●●●</span></div></div>
+          <div style="padding:0 14px;flex:1;overflow:hidden;display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:13px;font-weight:800;margin-bottom:2px;">오늘의 16초</div>
+            <!-- 미니 플레이어 -->
+            <div style="width:100%;height:130px;border-radius:14px;overflow:hidden;position:relative;background:linear-gradient(160deg,#060d1f,#0f2040 50%,#1a1030);">
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.6));"></div>
+              <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:14px;">▶</div>
+              <div style="position:absolute;bottom:8px;left:10px;font-size:8px;color:rgba(255,255,255,.5);font-style:italic;font-family:'Courier New',monospace;">May 9, 2026 · night.</div>
+              <div style="position:absolute;bottom:8px;right:10px;font-size:9px;color:rgba(255,255,255,.6);background:rgba(0,0,0,.5);padding:1px 6px;border-radius:4px;">0:16</div>
+            </div>
+            <!-- 클립 4개 -->
+            <div style="display:flex;gap:5px;">
+              <div style="flex:1;border-radius:8px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(160deg,#7C2D12,#F59E0B);position:relative;">
+                <div style="position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:7px;color:rgba(255,255,255,.8);font-weight:700;">08:00</div>
+              </div>
+              <div style="flex:1;border-radius:8px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(160deg,#1E3A5F,#06B6D4);position:relative;">
+                <div style="position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:7px;color:rgba(255,255,255,.8);font-weight:700;">12:30</div>
+              </div>
+              <div style="flex:1;border-radius:8px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(160deg,#1a0a2e,#EC4899);position:relative;">
+                <div style="position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:7px;color:rgba(255,255,255,.8);font-weight:700;">18:00</div>
+              </div>
+              <div style="flex:1;border-radius:8px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(160deg,#0a0a14,#1E2D45);position:relative;border:1px solid rgba(37,99,235,.3);">
+                <div style="position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:7px;color:rgba(37,99,235,.8);font-weight:700;">22:00</div>
+              </div>
+            </div>
+            <!-- 스트릭 -->
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(37,99,235,.08);border:1px solid rgba(37,99,235,.15);border-radius:10px;">
+              <span style="font-size:18px;">🔥</span>
+              <div>
+                <div style="font-size:12px;font-weight:800;">9일 연속 기록 중</div>
+                <div style="font-size:9px;color:var(--sub2);">200일까지 191일 남았어요</div>
+              </div>
+            </div>
+          </div>
+          <div style="height:16px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ② 핵심 가치 ────────────────────────────────────────── -->
+<section id="values" style="background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);position:relative;z-index:1;">
+  <div class="section">
+    <p class="section-label">Core Values</p>
+    <h2 class="section-title">왜 <span class="gradient-text">16PM</span>인가</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:48px;">
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--blue2));"></div>
+        <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(37,99,235,.2),rgba(37,99,235,.05));border:1px solid rgba(37,99,235,.2);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:20px;">⏱</div>
+        <div style="font-size:19px;font-weight:800;margin-bottom:12px;">제약이 브랜드다</div>
+        <div style="font-size:14px;color:var(--sub2);line-height:1.7;margin-bottom:16px;">Twitter = 140자 / BeReal = 하루 1번 / <strong style="color:var(--text);">16PM = 2초 × 4</strong><br><br>2초라는 제한이 UX가 되고, 브랜드가 되고, 철학이 됩니다.</div>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(37,99,235,.1);border:1px solid rgba(37,99,235,.2);border-radius:999px;padding:5px 12px;font-size:11px;color:var(--accent);font-weight:600;">2초 × 4 = 16초</div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blue2),var(--purple));"></div>
+        <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(124,58,237,.05));border:1px solid rgba(124,58,237,.2);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:20px;">📱</div>
+        <div style="font-size:19px;font-weight:800;margin-bottom:12px;">반사적으로 남기는 것</div>
+        <div style="font-size:14px;color:var(--sub2);line-height:1.7;margin-bottom:16px;">앱을 열면 <strong style="color:var(--text);">즉시 카메라</strong>. 2초 후 자동 종료.<br><br>구도, 표정, 배경 — 신경 쓸 필요 없습니다.</div>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2);border-radius:999px;padding:5px 12px;font-size:11px;color:#A78BFA;font-weight:600;">즉시 촬영</div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--purple),#EC4899);"></div>
+        <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(236,72,153,.2),rgba(236,72,153,.05));border:1px solid rgba(236,72,153,.2);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:20px;">🎬</div>
+        <div style="font-size:19px;font-weight:800;margin-bottom:12px;">쌓이는 삶</div>
+        <div style="font-size:14px;color:var(--sub2);line-height:1.7;margin-bottom:16px;">오늘 만든 16초가 목적이 아닙니다.<br><br><strong style="color:var(--text);">200일 뒤</strong> 완성되는 나만의 다큐멘터리가 진짜 제품입니다.</div>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(236,72,153,.1);border:1px solid rgba(236,72,153,.2);border-radius:999px;padding:5px 12px;font-size:11px;color:#F472B6;font-weight:600;">200일 다큐멘터리</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ③ 앱 데모 ──────────────────────────────────────────── -->
+<section id="demo" style="position:relative;z-index:1;">
+  <div class="section">
+    <p class="section-label">App Demo</p>
+    <h2 class="section-title">16PM, <span class="gradient-text">이렇게 작동합니다</span></h2>
+    <p class="section-sub">탭을 클릭해 각 화면을 직접 확인해보세요.</p>
+    <div class="demo-wrapper">
+
+      <div class="tab-bar">
+        <button class="tab-btn active" data-screen="onboarding">온보딩</button>
+        <button class="tab-btn" data-screen="camera">촬영</button>
+        <button class="tab-btn" data-screen="result">영상 완성</button>
+        <button class="tab-btn" data-screen="archive">아카이브</button>
+        <button class="tab-btn" data-screen="settings">설정</button>
+      </div>
+
+      <div class="demo-phone-wrap">
+        <div class="demo-phone-glow"></div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+
+          <!-- 온보딩 -->
+          <div id="screen-onboarding" class="screen active">
+            <div class="app-status"><span class="status-time">16:00</span></div>
+            <div class="ob-hero">
+              <div class="ob-bg-circle"></div>
+              <div class="ob-logo-big"><span class="gradient-text">16PM</span></div>
+              <div class="ob-tagline-small">하루 4번, 딱 2초.<br>200일 뒤 당신의 다큐멘터리.</div>
+            </div>
+            <div class="ob-times">
+              <div class="ob-time-row">
+                <div class="ob-time-icon morning">🌅</div>
+                <div class="ob-time-main"><div class="ob-time-hm">08:00</div><div class="ob-time-label">아침</div></div>
+                <div class="ob-time-check">✓</div>
+              </div>
+              <div class="ob-time-row">
+                <div class="ob-time-icon noon">☀️</div>
+                <div class="ob-time-main"><div class="ob-time-hm">12:30</div><div class="ob-time-label">낮</div></div>
+                <div class="ob-time-check">✓</div>
+              </div>
+              <div class="ob-time-row">
+                <div class="ob-time-icon eve">🌆</div>
+                <div class="ob-time-main"><div class="ob-time-hm">18:00</div><div class="ob-time-label">저녁</div></div>
+                <div class="ob-time-check">✓</div>
+              </div>
+              <div class="ob-time-row">
+                <div class="ob-time-icon night">🌙</div>
+                <div class="ob-time-main"><div class="ob-time-hm">22:00</div><div class="ob-time-label">밤</div></div>
+                <div class="ob-time-check">✓</div>
+              </div>
+            </div>
+            <div class="ob-footer"><button class="ob-btn">시작하기 →</button></div>
+          </div>
+
+          <!-- 촬영 -->
+          <div id="screen-camera" class="screen">
+            <div class="cam-viewfinder">
+              <div class="cam-sky"></div>
+              <div class="cam-cloud c1"></div>
+              <div class="cam-cloud c2"></div>
+              <!-- 창문 -->
+              <div class="cam-win" style="bottom:80px;left:20px;"></div>
+              <div class="cam-win" style="bottom:80px;left:32px;background:rgba(255,220,100,.1);"></div>
+              <div class="cam-win" style="bottom:95px;right:30px;"></div>
+              <div class="cam-win" style="bottom:80px;right:30px;background:rgba(255,220,100,.2);"></div>
+              <div class="cam-building"></div>
+              <div class="cam-overlay">
+                <div class="cam-grid-line-h" style="top:33%;"></div>
+                <div class="cam-grid-line-h" style="top:66%;"></div>
+                <div class="cam-grid-line-v" style="left:33%;"></div>
+                <div class="cam-grid-line-v" style="left:66%;"></div>
+                <div class="cam-focus-box">
+                  <div class="cam-focus-corner tl"></div>
+                  <div class="cam-focus-corner tr"></div>
+                  <div class="cam-focus-corner bl"></div>
+                  <div class="cam-focus-corner br"></div>
+                </div>
+                <div class="cam-scanline"></div>
+              </div>
+              <div class="cam-countdown-badge">2</div>
+              <div class="cam-rec"><div class="rec-dot"></div>REC</div>
+              <div class="cam-shot-num">2 / 4</div>
+            </div>
+            <div class="cam-bottom">
+              <div class="cam-progress"><div class="cam-progress-fill"></div></div>
+              <div class="cam-controls">
+                <div class="cam-btn-side">⚡</div>
+                <div class="cam-shutter"><div class="cam-shutter-inner"></div></div>
+                <div class="cam-btn-side">🔄</div>
+              </div>
+              <div class="cam-hint">2초 후 자동 종료 · 2번째 촬영</div>
+            </div>
+          </div>
+
+          <!-- 영상 완성 -->
+          <div id="screen-result" class="screen">
+            <div class="app-status"><span class="status-time">22:05</span></div>
+            <div class="result-player">
+              <div class="rp-sky"></div>
+              <div class="rp-sun"></div>
+              <!-- 별 -->
+              <div class="rp-star" style="top:15%;left:20%;animation-delay:.3s;"></div>
+              <div class="rp-star" style="top:25%;left:60%;animation-delay:.8s;"></div>
+              <div class="rp-star" style="top:10%;left:80%;animation-delay:1.2s;"></div>
+              <div class="rp-star" style="top:35%;left:40%;animation-delay:.5s;"></div>
+              <div class="rp-horizon"></div>
+              <div class="rp-ground"></div>
+              <div class="rp-overlay">
+                <div class="rp-top">
+                  <div class="rp-clip-count">4 clips · Cinematic</div>
+                  <div class="rp-waveform">
+                    <div class="rp-wave-bar" style="height:6px;animation:waveBar .6s .0s ease-in-out infinite;"></div>
+                    <div class="rp-wave-bar" style="height:14px;animation:waveBar .6s .1s ease-in-out infinite;"></div>
+                    <div class="rp-wave-bar" style="height:8px;animation:waveBar .6s .2s ease-in-out infinite;"></div>
+                    <div class="rp-wave-bar" style="height:18px;animation:waveBar .6s .3s ease-in-out infinite;"></div>
+                    <div class="rp-wave-bar" style="height:10px;animation:waveBar .6s .4s ease-in-out infinite;"></div>
+                    <div class="rp-wave-bar" style="height:16px;animation:waveBar .6s .5s ease-in-out infinite;"></div>
+                  </div>
+                </div>
+                <div class="rp-play-btn">▶</div>
+                <div class="rp-bottom">
+                  <div class="rp-date">May 9, 2026 · A quiet Friday.</div>
+                  <div class="rp-duration">0:16</div>
+                </div>
+              </div>
+            </div>
+            <div class="result-presets-wrap">
+              <div class="result-presets-label">무드 프리셋</div>
+              <div class="result-presets">
+                <button class="preset-btn active">Cinematic</button>
+                <button class="preset-btn">Vlog</button>
+                <button class="preset-btn">Minimal</button>
+                <button class="preset-btn">Dynamic</button>
+                <button class="preset-btn">Retro</button>
+              </div>
+            </div>
+            <div class="result-clips-wrap">
+              <div class="result-clips-label">오늘의 클립</div>
+              <div class="result-clips">
+                <div class="clip-thumb morning"><div class="clip-thumb-bg"></div><div class="clip-thumb-label">08:00<br>아침</div></div>
+                <div class="clip-thumb noon">  <div class="clip-thumb-bg"></div><div class="clip-thumb-label">12:30<br>낮</div></div>
+                <div class="clip-thumb eve">   <div class="clip-thumb-bg"></div><div class="clip-thumb-label">18:00<br>저녁</div></div>
+                <div class="clip-thumb night">  <div class="clip-thumb-bg"></div><div class="clip-thumb-label">22:00<br>밤</div></div>
+              </div>
+            </div>
+            <div class="result-actions">
+              <button class="result-btn result-btn-save">저장</button>
+              <button class="result-btn result-btn-share">공유</button>
+            </div>
+          </div>
+
+          <!-- 아카이브 -->
+          <div id="screen-archive" class="screen">
+            <div class="app-status"><span class="status-time">22:10</span></div>
+            <div class="archive-streak-banner">
+              <div class="streak-fire">🔥</div>
+              <div class="streak-info">
+                <div class="streak-num">9</div>
+                <div class="streak-label">일 연속 기록 중</div>
+              </div>
+              <div class="streak-progress-wrap">
+                <div class="streak-pct">4.5%</div>
+                <div class="streak-bar"><div class="streak-bar-fill"></div></div>
+                <div style="font-size:8px;color:var(--sub);">200일 목표</div>
+              </div>
+            </div>
+            <div class="archive-calendar">
+              <div class="cal-header">
+                <div class="cal-month">2026년 5월</div>
+                <div class="cal-nav">◀ ▶</div>
+              </div>
+              <div class="cal-weekdays">
+                <div class="cal-wd">일</div><div class="cal-wd">월</div><div class="cal-wd">화</div>
+                <div class="cal-wd">수</div><div class="cal-wd">목</div><div class="cal-wd">금</div><div class="cal-wd">토</div>
+              </div>
+              <div class="cal-grid">
+                <!-- 5월 1일 = 금요일 → 빈칸 5개 -->
+                <div class="cal-day empty"></div><div class="cal-day empty"></div><div class="cal-day empty"></div>
+                <div class="cal-day empty"></div><div class="cal-day empty"></div>
+                <div class="cal-day filled">1</div><div class="cal-day filled">2</div>
+                <div class="cal-day filled">3</div><div class="cal-day filled">4</div><div class="cal-day filled">5</div>
+                <div class="cal-day filled">6</div><div class="cal-day filled">7</div><div class="cal-day filled">8</div>
+                <div class="cal-day filled">9</div><div class="cal-day today">10</div>
+                <div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day">13</div>
+                <div class="cal-day">14</div><div class="cal-day">15</div><div class="cal-day">16</div>
+                <div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div>
+                <div class="cal-day">20</div><div class="cal-day">21</div><div class="cal-day">22</div>
+                <div class="cal-day">23</div><div class="cal-day">24</div><div class="cal-day">25</div>
+                <div class="cal-day">26</div><div class="cal-day">27</div><div class="cal-day">28</div>
+                <div class="cal-day">29</div><div class="cal-day">30</div><div class="cal-day">31</div>
+              </div>
+            </div>
+            <div class="archive-milestones">
+              <div class="milestone-row">
+                <div class="milestone-icon-wrap done">📹</div>
+                <div class="milestone-info"><div class="milestone-title">오늘의 16초</div><div class="milestone-sub">매일 자동 완성</div></div>
+                <div class="milestone-badge done">9개 완성</div>
+              </div>
+              <div class="milestone-row">
+                <div class="milestone-icon-wrap soon">🎞</div>
+                <div class="milestone-info"><div class="milestone-title">월간 리캡 2분</div><div class="milestone-sub">30일 달성 시 생성</div></div>
+                <div class="milestone-badge pending">D-21</div>
+              </div>
+              <div class="milestone-row">
+                <div class="milestone-icon-wrap later">🎬</div>
+                <div class="milestone-info"><div class="milestone-title">200일 다큐멘터리</div><div class="milestone-sub">나만의 16분짜리 영화</div></div>
+                <div class="milestone-badge pending">D-191</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 설정 -->
+          <div id="screen-settings" class="screen">
+            <div class="app-status"><span class="status-time">22:15</span></div>
+            <div class="settings-profile">
+              <div class="profile-avatar">🙂</div>
+              <div><div class="profile-name">나의 16PM</div><div class="profile-since">2026년 5월 1일부터</div></div>
+              <div class="profile-chevron">›</div>
+            </div>
+            <div class="settings-list">
+              <div class="settings-group">
+                <div class="settings-group-label">촬영 시간</div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:linear-gradient(135deg,#F59E0B,#EF4444);">🌅</div><div class="settings-row-label">1st 촬영</div><div class="settings-row-value">08:00</div></div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:linear-gradient(135deg,#06B6D4,#3B82F6);">☀️</div><div class="settings-row-label">2nd 촬영</div><div class="settings-row-value">12:30</div></div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:linear-gradient(135deg,#8B5CF6,#EC4899);">🌆</div><div class="settings-row-label">3rd 촬영</div><div class="settings-row-value">18:00</div></div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:linear-gradient(135deg,#1E3A5F,#0F172A);border:1px solid var(--border);">🌙</div><div class="settings-row-label">4th 촬영</div><div class="settings-row-value">22:00</div></div>
+              </div>
+              <div class="settings-group">
+                <div class="settings-group-label">촬영 옵션</div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:rgba(37,99,235,.1);">🔇</div><div class="settings-row-label">Silent Mode</div><div class="toggle"></div></div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:rgba(37,99,235,.1);">🔔</div><div class="settings-row-label">알림</div><div class="toggle"></div></div>
+                <div class="settings-row"><div class="settings-row-icon" style="background:rgba(255,255,255,.05);">💾</div><div class="settings-row-label">자동 저장</div><div class="toggle off"></div></div>
+              </div>
+            </div>
+            <div class="pro-banner">
+              <div class="pro-banner-emoji">✨</div>
+              <div class="pro-banner-text">
+                <div class="pro-banner-title">Pro로 업그레이드</div>
+                <div class="pro-banner-sub">워터마크 제거 · 전체 리캡 · 스타일 저장</div>
+              </div>
+              <button class="pro-btn">시작하기</button>
+            </div>
+          </div>
+
+        </div><!-- /phone-frame -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 스토리텔링 ─────────────────────────────────────────── -->
+<section id="story" style="position:relative;z-index:1;">
+  <div class="section">
+    <p class="section-label">The Archive</p>
+    <h2 class="section-title">쌓일수록 <span class="gradient-text">커지는 가치</span></h2>
+    <p class="section-sub">오늘의 16초가 모여 당신의 인생 다큐멘터리가 됩니다.</p>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="tl-dot d1">📹</div>
+        <div class="tl-duration gradient-text">16초</div>
+        <div class="tl-label">하루 한 편</div>
+        <div class="tl-desc">2초 클립 4개가 AI로 하나의 흐름으로 완성</div>
+        <div class="tl-card">
+          <div class="tl-card-num">매일</div>
+          <div class="tl-card-text">2초 × 4 = 16초 자동 편집</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-dot d2">🎞</div>
+        <div class="tl-duration gradient-text">2분</div>
+        <div class="tl-label">월간 리캡</div>
+        <div class="tl-desc">한 달의 순간들이 AI로 자동 완성</div>
+        <div class="tl-card">
+          <div class="tl-card-num">30일마다</div>
+          <div class="tl-card-text">감정 흐름 분석 자동 편집</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-dot d3">🎬</div>
+        <div class="tl-duration gradient-text">16분</div>
+        <div class="tl-label">200일 다큐멘터리</div>
+        <div class="tl-desc">서사가 있는 나만의 영화</div>
+        <div class="tl-card">
+          <div class="tl-card-num">200일 후</div>
+          <div class="tl-card-text">계절·장소·감정 서사 완성</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ 비즈니스 모델 ─────────────────────────────────────── -->
+<section id="pricing" style="background:var(--surface);border-top:1px solid var(--border);position:relative;z-index:1;">
+  <div class="section">
+    <p class="section-label">Pricing</p>
+    <h2 class="section-title">지금 <span class="gradient-text">시작하세요</span></h2>
+    <p class="section-sub">Pro 전환의 자연스러운 타이밍: 월간 리캡이 처음 완성되는 순간.</p>
+    <div class="pricing-grid">
+
+      <div class="pricing-card">
+        <div class="pricing-icon">🆓</div>
+        <div class="pricing-tier">FREE</div>
+        <div class="pricing-name">무료</div>
+        <div class="pricing-price">영원히 무료</div>
+        <div class="pricing-divider"></div>
+        <div class="pricing-features">
+          <div class="pricing-feature"><div class="feature-check">✓</div>하루 16초 영상 생성</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>기본 프리셋 (Cinematic)</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>달력 아카이브</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>워터마크 포함</div>
+        </div>
+        <button class="pricing-cta free">무료로 시작</button>
+      </div>
+
+      <div class="pricing-card featured">
+        <div class="featured-tag">BEST</div>
+        <div class="pricing-icon">⚡</div>
+        <div class="pricing-tier">PRO</div>
+        <div class="pricing-name">월정액</div>
+        <div class="pricing-price">월간 리캡 완성 후</div>
+        <div class="pricing-divider"></div>
+        <div class="pricing-features">
+          <div class="pricing-feature"><div class="feature-check">✓</div>무제한 생성</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>워터마크 제거</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>프리셋 5종 + 저장</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>월간 리캡 · 200일 다큐</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>연간 리캡</div>
+        </div>
+        <button class="pricing-cta pro">Pro 시작하기</button>
+      </div>
+
+      <div class="pricing-card">
+        <div class="pricing-icon">🎨</div>
+        <div class="pricing-tier">STYLE MARKET</div>
+        <div class="pricing-name">건당 결제</div>
+        <div class="pricing-price">크리에이터 프리셋</div>
+        <div class="pricing-divider"></div>
+        <div class="pricing-features">
+          <div class="pricing-feature"><div class="feature-check">✓</div>크리에이터 프리셋 구매</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>나만의 스타일 판매</div>
+          <div class="pricing-feature"><div class="feature-check">✓</div>커뮤니티 탐색</div>
+        </div>
+        <button class="pricing-cta market">스타일 탐색</button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 푸터 ────────────────────────────────────────────── -->
+<section id="footer" style="position:relative;z-index:1;">
+  <div class="footer-inner">
+    <div class="footer-logo"><span class="gradient-text">16PM</span></div>
+    <div class="footer-tagline">출시 알림을 받아보세요.</div>
+    <form class="email-form" id="emailForm">
+      <input class="email-input" type="email" placeholder="이메일을 입력하세요" required />
+      <button class="email-submit" type="submit">신청하기</button>
+    </form>
+    <div class="email-success" id="emailSuccess">✓ 신청 완료! 출시 때 알려드릴게요.</div>
+    <div class="footer-links">
+      <span>서비스 소개</span>
+      <span>개인정보처리방침</span>
+      <span>문의하기</span>
+    </div>
+    <div class="footer-copy">© 2026 16PM. All rights reserved.</div>
+  </div>
+</section>
+
+<script>
+  // 탭 전환
+  const screenMap = {
+    onboarding: 'screen-onboarding',
+    camera:     'screen-camera',
+    result:     'screen-result',
+    archive:    'screen-archive',
+    settings:   'screen-settings',
+  };
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#demo .screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(screenMap[btn.dataset.screen]);
+      if (target) target.classList.add('active');
+    });
+  });
+
+  // 이메일 폼
+  document.getElementById('emailForm').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('emailForm').style.display = 'none';
+    document.getElementById('emailSuccess').style.display = 'block';
+  });
+
+  // 프리셋 버튼 인터랙션
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.closest('.result-presets').querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
